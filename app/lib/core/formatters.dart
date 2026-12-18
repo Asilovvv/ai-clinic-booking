@@ -1,4 +1,4 @@
-import 'strings.dart';
+import 'package:ai_clinic/core/strings.dart';
 
 const _monthsRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const _monthsKy = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];

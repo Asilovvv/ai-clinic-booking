@@ -2,17 +2,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'config.dart';
+import 'package:ai_clinic/core/api_exception.dart';
+import 'package:ai_clinic/core/config.dart';
 
-class ApiException implements Exception {
-  ApiException(this.statusCode, this.message);
-
-  final int statusCode;
-  final String message;
-
-  @override
-  String toString() => message;
-}
+export 'package:ai_clinic/core/api_exception.dart';
 
 /// Thin JSON-over-HTTP client for the Smile AI server.
 class ApiClient {

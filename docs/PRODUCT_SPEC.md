@@ -92,8 +92,9 @@ shows and changes only the bookings made in that business.
 
 ## 9. Technology
 
-- **App**: Flutter (Android, iOS, Web), `flutter_bloc` for state, a thin HTTP client,
-  repositories per area. The server address is built in at build time (`API_URL`) and can be
+- **App**: Flutter (Android, iOS, Web), `flutter_bloc` for state, `go_router` for navigation,
+  Clean Architecture per feature (`data`, `domain`, `presentation`) wired with `get_it`, a thin
+  HTTP client. The server address is built in at build time (`API_URL`) and can be
   changed in the app, so one installed build keeps working when the server moves.
 - **Server**: FastAPI, SQLAlchemy Core. SQLite for local runs and tests, PostgreSQL in the
   cloud (`DATABASE_URL`). Bearer tokens, PBKDF2 password hashes.

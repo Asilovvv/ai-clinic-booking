@@ -1,11 +1,14 @@
 // Shared helpers of the widget tests and the screenshot tool.
 import 'dart:io';
 
+import 'package:ai_clinic/app/app.dart';
+import 'package:ai_clinic/core/api_client.dart';
 import 'package:ai_clinic/core/clock.dart';
-import 'package:ai_clinic/main.dart';
+import 'package:ai_clinic/di.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_api.dart';
@@ -30,6 +33,30 @@ Future<void> loadAppFonts() async {
   await icons.load();
 }
 
+/// The layers of the app built on one server, as `setupLocator` wires them:
+/// `locatorFor(api)<CatalogUseCase>()`. Every call gives a set of its own, so
+/// tests, and two servers inside one test, never share objects.
+GetIt locatorFor(ApiClient api, {AppClock clock = const AppClock()}) {
+  final locator = GetIt.asNewInstance();
+  setupLocator(api: api, clock: clock, locator: locator);
+  return locator;
+}
+
+/// Points the app's own locator (`sl`) at [api], as `main` does on a real start.
+/// One test process starts the app many times, so here a new start may replace
+/// what the start before it registered.
+void setupAppLocator(ApiClient api, {AppClock clock = const AppClock()}) {
+  sl.allowReassignment = true;
+  setupLocator(api: api, clock: clock);
+}
+
+/// Sizes the test window as a phone: 390 x 844 points unless [screen] says otherwise.
+void usePhoneScreen(WidgetTester tester, [Size screen = const Size(390, 844)]) {
+  tester.view.physicalSize = screen * 3.0;
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+}
+
 /// Starts the app against the in-memory server, on a phone-sized screen unless
 /// [screen] says otherwise. [demo] signs in with one tap as the demo "customer" or "owner".
 Future<FakeApi> startApp(
@@ -41,12 +68,11 @@ Future<FakeApi> startApp(
   String theme = 'light',
   Size screen = const Size(390, 844),
 }) async {
-  tester.view.physicalSize = screen * 3.0;
-  tester.view.devicePixelRatio = 3.0;
-  addTearDown(tester.view.reset);
+  usePhoneScreen(tester, screen);
   SharedPreferences.setMockInitialValues({'onboarding_done': onboardingDone, 'lang': lang, 'theme_mode': theme});
   final api = FakeApi(now: now);
-  await tester.pumpWidget(SmileApp(api: api, clock: AppClock(() => now)));
+  setupAppLocator(api, clock: AppClock(() => now));
+  await tester.pumpWidget(const SmileApp());
   await tester.pumpAndSettle();
   if (demo != null) {
     await tester.tap(find.byKey(ValueKey('demo-$demo')));

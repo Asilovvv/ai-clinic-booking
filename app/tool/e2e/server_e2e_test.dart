@@ -6,21 +6,24 @@
 //   2. cd app && flutter test tool/e2e
 //
 // ignore_for_file: invalid_use_of_visible_for_testing_member
-import 'package:ai_clinic/bloc/appointments_bloc.dart';
-import 'package:ai_clinic/bloc/booking_cubit.dart';
-import 'package:ai_clinic/bloc/catalog_bloc.dart';
-import 'package:ai_clinic/bloc/chat_bloc.dart';
-import 'package:ai_clinic/bloc/load_status.dart';
-import 'package:ai_clinic/bloc/owner_agenda_cubit.dart';
-import 'package:ai_clinic/bloc/owner_cubit.dart';
-import 'package:ai_clinic/bloc/owner_stats_cubit.dart';
+import 'package:ai_clinic/auth/domain/auth_use_case.dart';
+import 'package:ai_clinic/booking/domain/booking_use_case.dart';
+import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
+import 'package:ai_clinic/booking/presentation/booking_cubit.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
+import 'package:ai_clinic/catalog/presentation/catalog_bloc.dart';
+import 'package:ai_clinic/chat/presentation/chat_bloc.dart';
 import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/data/auth_repository.dart';
-import 'package:ai_clinic/data/booking_repository.dart';
-import 'package:ai_clinic/data/catalog_repository.dart';
-import 'package:ai_clinic/data/owner_repository.dart';
+import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/domain/owner_use_case.dart';
+import 'package:ai_clinic/owner/presentation/owner_agenda_cubit.dart';
+import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
+import 'package:ai_clinic/owner/presentation/owner_stats_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../test/support.dart';
+import 'package:ai_clinic/chat/domain/chat_use_case.dart';
 
 const _url = String.fromEnvironment('API_URL', defaultValue: 'http://127.0.0.1:8000');
 
@@ -30,7 +33,7 @@ String _email(String prefix) => '${prefix}_${DateTime.now().microsecondsSinceEpo
 /// today that still has plenty of free time, so the test does not depend on
 /// the hour it runs at.
 Future<BookingCubit> _picker(
-  CatalogRepository catalog,
+  CatalogUseCase catalog,
   int businessId,
   int serviceId,
   SlotSubmit submit, {
@@ -62,9 +65,9 @@ void main() {
 
   test('client: catalog, booking by chat and by calendar, moving, cancelling, rating', () async {
     final api = ApiClient(baseUrl: _url);
-    final auth = AuthRepository(api);
-    final catalog = CatalogRepository(api);
-    final booking = BookingRepository(api);
+    final auth = locatorFor(api)<AuthUseCase>();
+    final catalog = locatorFor(api)<CatalogUseCase>();
+    final booking = locatorFor(api)<BookingUseCase>();
 
     expect(await auth.demoAvailable(), isTrue);
     final email = _email('client');
@@ -82,7 +85,7 @@ void main() {
     expect(found.visible.map((b) => b.category).toSet(), {'beauty'});
 
     // Ask the assistant for a haircut and book the first offered slot.
-    final chat = ChatBloc(booking, userName: user.name)..add(const ChatMessageSent('Стрижка завтра'));
+    final chat = ChatBloc(locatorFor(api)<ChatUseCase>(), userName: user.name)..add(const ChatMessageSent('Стрижка завтра'));
     await chat.stream.firstWhere((s) => !s.isTyping && s.messages.length >= 3);
     final slots = chat.state.messages.last.slots;
     expect(slots, isNotEmpty);
@@ -151,12 +154,12 @@ void main() {
     expect(mine.history, hasLength(2));
 
     // The saved token signs the user in again after an app restart.
-    final restored = await AuthRepository(ApiClient(baseUrl: _url)).restoreSession();
+    final restored = await locatorFor(ApiClient(baseUrl: _url))<AuthUseCase>().restoreSession();
     expect(restored?.email, email);
 
     // A wrong password is rejected with the server's message.
     await expectLater(
-      AuthRepository(ApiClient(baseUrl: _url)).login(email, 'wrong-password'),
+      locatorFor(ApiClient(baseUrl: _url))<AuthUseCase>().login(email, 'wrong-password'),
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)),
     );
 
@@ -170,9 +173,9 @@ void main() {
 
   test('owner: new business, services and staff, bookings from both sides, statistics', () async {
     final api = ApiClient(baseUrl: _url);
-    final auth = AuthRepository(api);
-    final catalog = CatalogRepository(api);
-    final owner = OwnerRepository(api);
+    final auth = locatorFor(api)<AuthUseCase>();
+    final catalog = locatorFor(api)<CatalogUseCase>();
+    final owner = locatorFor(api)<OwnerUseCase>();
 
     final user = await auth.register('E2E Owner', _email('owner'), 'secret1', role: 'owner');
     expect(user.isOwner, isTrue);
@@ -208,9 +211,9 @@ void main() {
 
     // A client books there through the calendar.
     final clientApi = ApiClient(baseUrl: _url);
-    await AuthRepository(clientApi).register('E2E Guest', _email('guest'), 'secret1');
-    final clientCatalog = CatalogRepository(clientApi);
-    final clientBooking = BookingRepository(clientApi);
+    await locatorFor(clientApi)<AuthUseCase>().register('E2E Guest', _email('guest'), 'secret1');
+    final clientCatalog = locatorFor(clientApi)<CatalogUseCase>();
+    final clientBooking = locatorFor(clientApi)<BookingUseCase>();
     final haircut = business.services.firstWhere((s) => s.name == 'Мужская стрижка');
     final picker = await _picker(
       clientCatalog,
