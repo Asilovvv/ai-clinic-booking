@@ -53,9 +53,11 @@ class AskedPage {
   /// remembered; any other page of the app replaces it with nothing, because
   /// the latest address asked for is the one that counts.
   void note(String location) {
-    if (_businessPages.hasMatch(location)) {
-      _location = location;
-    } else if (!_beforeSignIn.contains(location)) {
+    // "/business/7/" is the same page as "/business/7".
+    final page = location.length > 1 && location.endsWith('/') ? location.substring(0, location.length - 1) : location;
+    if (_businessPages.hasMatch(page)) {
+      _location = page;
+    } else if (!_beforeSignIn.contains(page)) {
       _location = null;
     }
   }

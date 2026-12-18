@@ -110,6 +110,34 @@ void main() {
     });
   });
 
+  group('AskedPage', () {
+    test('a page of a business is kept until a session takes it', () {
+      final asked = AskedPage()..note(AppRoutes.businessChat(7));
+
+      expect(asked.take(), AppRoutes.businessChat(7));
+      expect(asked.take(), isNull);
+    });
+
+    test('the pages before sign-in say nothing; any other page replaces the one asked for', () {
+      final asked = AskedPage()..note(AppRoutes.business(7));
+      for (final page in [AppRoutes.splash, AppRoutes.onboarding, AppRoutes.login]) {
+        asked.note(page);
+      }
+      expect(asked.take(), AppRoutes.business(7));
+
+      asked
+        ..note(AppRoutes.business(7))
+        ..note(AppRoutes.home);
+      expect(asked.take(), isNull);
+    });
+
+    test('an address with a slash at the end is the same page', () {
+      final asked = AskedPage()..note('/business/7/');
+
+      expect(asked.take(), AppRoutes.business(7));
+    });
+  });
+
   group('setupLocator', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
