@@ -36,6 +36,21 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Ends the session on screen, as the "Sign out" button does.
+Future<void> _signOut(WidgetTester tester) async {
+  tester.element(find.byType(Scaffold).first).read<AuthBloc>().add(const AuthLogoutRequested());
+  await tester.pumpAndSettle();
+}
+
+/// Starts the app from a link: the platform hands [address] over as the route
+/// the app was launched with, and keeps saying so for the whole run, as
+/// Android and iOS do.
+Future<void> _startFromLink(WidgetTester tester, String address) async {
+  tester.platformDispatcher.defaultRouteNameTestValue = address;
+  addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+  await startApp(tester, now: _now);
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -145,9 +160,10 @@ void main() {
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
 
       await tester.pumpWidget(const SmileApp());
-      // ...and by the time the session is restored, that bar shows the splash.
       expect(_address(tester), AppRoutes.splash);
-      tester.platformDispatcher.defaultRouteNameTestValue = AppRoutes.splash;
+      // ...and forgets it once the app has shown its first page: from then on
+      // the browser reports "/" as the address the app was started with.
+      tester.platformDispatcher.defaultRouteNameTestValue = AppRoutes.home;
       await tester.pumpAndSettle();
 
       expect(_address(tester), AppRoutes.businessChat(2));
@@ -161,10 +177,66 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('demo-owner')));
       expect(_address(tester), AppRoutes.owner);
 
-      tester.element(find.byType(NavigationBar)).read<AuthBloc>().add(const AuthLogoutRequested());
-      await tester.pumpAndSettle();
+      await _signOut(tester);
       await _tap(tester, find.byKey(const ValueKey('demo-customer')));
       expect(_address(tester), AppRoutes.home);
+    });
+
+    testWidgets('is forgotten when the visitor asks for another page before signing in', (tester) async {
+      await startApp(tester, now: _now);
+      await _open(tester, AppRoutes.business(2));
+      await _open(tester, AppRoutes.home);
+
+      await _tap(tester, find.byKey(const ValueKey('demo-customer')));
+      expect(_address(tester), AppRoutes.home);
+    });
+
+    testWidgets('a link that started the app opens once: the next sign-in starts from the catalog', (tester) async {
+      await _startFromLink(tester, AppRoutes.business(2));
+      expect(_address(tester), AppRoutes.login);
+
+      await _tap(tester, find.byKey(const ValueKey('demo-customer')));
+      expect(_address(tester), AppRoutes.business(2));
+
+      await _signOut(tester);
+      expect(_address(tester), AppRoutes.login);
+      await _tap(tester, find.byKey(const ValueKey('demo-customer')));
+      expect(_address(tester), AppRoutes.home);
+    });
+
+    testWidgets('a link that started the app is not for an owner, nor for the client after the owner', (tester) async {
+      await _startFromLink(tester, AppRoutes.business(2));
+
+      await _tap(tester, find.byKey(const ValueKey('demo-owner')));
+      expect(_address(tester), AppRoutes.owner);
+
+      await _signOut(tester);
+      await _tap(tester, find.byKey(const ValueKey('demo-customer')));
+      expect(_address(tester), AppRoutes.home);
+    });
+  });
+
+  group('an address the app does not have', () {
+    testWidgets('opens the sign-in form before sign-in', (tester) async {
+      await startApp(tester, now: _now);
+
+      await _open(tester, '/no-such-page');
+      expect(tester.takeException(), isNull);
+      expect(_address(tester), AppRoutes.login);
+      expect(find.text('Вход'), findsOneWidget);
+    });
+
+    testWidgets('opens the catalog for a client and the cabinet for an owner', (tester) async {
+      await startApp(tester, now: _now, demo: 'customer');
+      await _open(tester, '/no-such-page');
+      expect(tester.takeException(), isNull);
+      expect(_address(tester), AppRoutes.home);
+
+      await _signOut(tester);
+      await _tap(tester, find.byKey(const ValueKey('demo-owner')));
+      await _open(tester, '/no-such-page/at-all');
+      expect(tester.takeException(), isNull);
+      expect(_address(tester), AppRoutes.owner);
     });
   });
 

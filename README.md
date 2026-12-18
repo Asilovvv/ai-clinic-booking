@@ -106,7 +106,9 @@ repository contracts. `di.dart` is the only file that knows which class implemen
 A page is found by its address alone. The catalog hands a business over to the next page so that
 it opens at once; an address typed by hand, a link or a reload has nothing to hand over, and the
 page loads the business by the id. A link to a business opened before sign-in opens right after
-it. In a browser Back walks chat → business → catalog and then leaves the app.
+it. In a browser every page opened by a tap is an entry of the history, so Back returns from the
+chat to the business and from the business to the catalog; on the first page of a session Back
+leaves the app.
 
 Blocs that live as long as the user is signed in sit above the router, so every page, sheet and
 dialog reaches them; signing out disposes them all, and every session gets a router of its own.

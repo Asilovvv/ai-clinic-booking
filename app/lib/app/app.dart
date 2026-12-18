@@ -28,6 +28,9 @@ class _SmileAppState extends State<SmileApp> {
   @override
   void initState() {
     super.initState();
+    // The address the app was started with: a link, or the address bar of a
+    // browser after a reload. A client's session opens there.
+    _asked.note(Uri.tryParse(WidgetsBinding.instance.platformDispatcher.defaultRouteName)?.path ?? AppRoutes.home);
     // The saved server address must be in place before the session is restored.
     _settings.load().whenComplete(() => _auth.add(const AuthStarted()));
   }

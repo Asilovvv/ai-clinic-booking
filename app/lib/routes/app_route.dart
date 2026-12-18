@@ -39,15 +39,25 @@ abstract final class AppRoutes {
 /// The pages of a business. An id has at most nine digits, so it always fits an int.
 final _businessPages = RegExp(r'^/business/\d{1,9}(/chat)?$');
 
+/// The pages before sign-in. The guard sends a visitor there by itself, so they
+/// say nothing about where the visitor wants to go.
+const _beforeSignIn = {AppRoutes.splash, AppRoutes.onboarding, AppRoutes.login};
+
 /// The address a visitor asked for before signing in: a link to a business, or
 /// the page that was open when the browser reloaded. The client's session that
 /// starts next opens there instead of the catalog.
 class AskedPage {
   String? _location;
 
-  /// Remembers [location] when it is a page of a business.
+  /// Looks at an address asked for before sign-in. A page of a business is
+  /// remembered; any other page of the app replaces it with nothing, because
+  /// the latest address asked for is the one that counts.
   void note(String location) {
-    if (_businessPages.hasMatch(location)) _location = location;
+    if (_businessPages.hasMatch(location)) {
+      _location = location;
+    } else if (!_beforeSignIn.contains(location)) {
+      _location = null;
+    }
   }
 
   /// The remembered address; it is forgotten once taken.
@@ -82,9 +92,10 @@ GoRouter createAppRoute({
   }
   return GoRouter(
     initialLocation: start,
-    // A session starts on its own first page: when it begins, the browser's
-    // address bar still shows a page of the time before the sign-in.
-    overridePlatformDefaultLocation: user != null,
+    // Every router starts on the page chosen here. The address the app was
+    // launched with is read once, when the app starts (see SmileApp), so it
+    // cannot come back with a later session.
+    overridePlatformDefaultLocation: true,
     // The pages before sign-in share one entry of the browser's history, so
     // Back never returns to the sign-in form of a session that has started.
     routerNeglect: user == null,
