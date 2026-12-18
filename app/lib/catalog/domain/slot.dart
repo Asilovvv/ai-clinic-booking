@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:ai_clinic/core/formatters.dart';
-
 /// A free start time of a service with a specialist.
 class Slot extends Equatable {
   const Slot({
@@ -31,7 +29,7 @@ class Slot extends Equatable {
   final DateTime start;
 
   /// Unique key of a slot: one service, one specialist, one start time.
-  String get key => '$serviceId|$specialistId|${formatApiDate(start)}';
+  String get key => '$serviceId|$specialistId|${start.toIso8601String()}';
 
   @override
   List<Object?> get props => [serviceId, specialistId, start];

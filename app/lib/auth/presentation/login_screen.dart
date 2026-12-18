@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ai_clinic/app/splash_screen.dart';
 import 'package:ai_clinic/auth/domain/auth_use_case.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
+import 'package:ai_clinic/auth/presentation/demo_cubit.dart';
 import 'package:ai_clinic/core/config.dart';
 import 'package:ai_clinic/di.dart';
 import 'package:ai_clinic/settings/presentation/language_button.dart';
@@ -11,14 +12,26 @@ import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/theme.dart';
 
 /// Sign-in and registration for both roles, plus one-tap demo accounts.
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => DemoCubit(sl<AuthUseCase>())..check(),
+      child: const _LoginForm(),
+    );
+  }
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginForm extends StatefulWidget {
+  const _LoginForm();
+
+  @override
+  State<_LoginForm> createState() => _LoginFormState();
+}
+
+class _LoginFormState extends State<_LoginForm> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -26,26 +39,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isRegister = false;
   String _role = 'customer';
 
-  /// The server offers demo accounts.
-  bool _demo = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkDemo();
-  }
-
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
-  }
-
-  Future<void> _checkDemo() async {
-    final demo = await sl<AuthUseCase>().demoAvailable();
-    if (mounted) setState(() => _demo = demo);
   }
 
   void _submit() {
@@ -73,10 +72,12 @@ class _LoginScreenState extends State<LoginScreen> {
     final scheme = Theme.of(context).colorScheme;
     final strings = context.strings;
     final serverUrl = context.select((SettingsCubit c) => c.state.serverUrl);
+    // The server offers demo accounts.
+    final demo = context.watch<DemoCubit>().state;
     return BlocListener<SettingsCubit, SettingsState>(
       // Another server may or may not have demo accounts.
       listenWhen: (prev, curr) => prev.serverUrl != curr.serverUrl,
-      listener: (context, state) => _checkDemo(),
+      listener: (context, state) => context.read<DemoCubit>().check(),
       child: Scaffold(
         body: Container(
           decoration: const BoxDecoration(gradient: brandGradient),
@@ -224,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                      if (_demo) ...[
+                      if (demo) ...[
                         const SizedBox(height: 16),
                         Text(strings.demoTitle, style: text.bodyMedium?.copyWith(color: Colors.white70)),
                         const SizedBox(height: 8),

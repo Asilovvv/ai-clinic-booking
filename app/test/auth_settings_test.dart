@@ -1,5 +1,6 @@
 import 'package:ai_clinic/auth/domain/auth_use_case.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
+import 'package:ai_clinic/auth/presentation/demo_cubit.dart';
 import 'package:ai_clinic/core/api_client.dart';
 import 'package:ai_clinic/core/config.dart';
 import 'package:ai_clinic/core/strings.dart';
@@ -55,6 +56,18 @@ void main() {
       expect(prefs.getString('auth_token'), isNotNull);
     });
 
+    test('a token the server no longer accepts is forgotten, and the sign-in form opens', () async {
+      SharedPreferences.setMockInitialValues({'auth_token': 'token-of-a-deleted-session'});
+
+      final bloc = AuthBloc(locatorFor(api)<AuthUseCase>())..add(const AuthStarted());
+
+      expect(await bloc.stream.first, const AuthUnauthenticated());
+      expect(api.calls.last, 'GET /me');
+      expect(api.token, isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('auth_token'), isNull);
+    });
+
     blocTest<AuthBloc, AuthState>(
       'a wrong password ends with the server message',
       build: () => AuthBloc(repository),
@@ -91,6 +104,37 @@ void main() {
       expect(api.token, isNull);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('auth_token'), isNull);
+    });
+  });
+
+  group('DemoCubit', () {
+    blocTest<DemoCubit, bool>(
+      'a server with demo accounts turns the one-tap buttons on',
+      build: () => DemoCubit(repository),
+      act: (cubit) => cubit.check(),
+      expect: () => [true],
+      verify: (_) => expect(api.calls, ['GET /config']),
+    );
+
+    test('a server without demo accounts, or one out of reach, leaves them off', () async {
+      final plain = DemoCubit(locatorFor(FakeApi(now: DateTime(2030), demo: false))<AuthUseCase>());
+      await plain.check();
+      expect(plain.state, isFalse);
+
+      api.offline = true;
+      final unreachable = DemoCubit(repository);
+      await unreachable.check();
+      expect(unreachable.state, isFalse);
+    });
+
+    test('asked again after the server address changed, it follows the new server', () async {
+      final cubit = DemoCubit(repository);
+      await cubit.check();
+      expect(cubit.state, isTrue);
+
+      api.offline = true;
+      await cubit.check();
+      expect(cubit.state, isFalse);
     });
   });
 
