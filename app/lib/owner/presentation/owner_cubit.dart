@@ -1,11 +1,12 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/owner/data/owner_data_source.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
+import 'package:ai_clinic/catalog/domain/category.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/domain/owner_use_case.dart';
 
 class OwnerState extends Equatable {
   const OwnerState({
@@ -28,7 +29,8 @@ class OwnerState extends Equatable {
   final bool saving;
   final String? error;
 
-  OwnerState copyWith({LoadStatus? status, Business? business, List<Category>? categories, bool? saving, String? error}) =>
+  OwnerState copyWith(
+          {LoadStatus? status, Business? business, List<Category>? categories, bool? saving, String? error}) =>
       OwnerState(
         status: status ?? this.status,
         business: business ?? this.business,
@@ -46,8 +48,8 @@ class OwnerState extends Equatable {
 class OwnerCubit extends Cubit<OwnerState> {
   OwnerCubit(this._owner, this._catalog) : super(const OwnerState());
 
-  final OwnerRepository _owner;
-  final CatalogRepository _catalog;
+  final OwnerUseCase _owner;
+  final CatalogUseCase _catalog;
 
   Future<void> load() async {
     emit(state.copyWith(status: LoadStatus.loading));

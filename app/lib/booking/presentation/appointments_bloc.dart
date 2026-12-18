@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/booking/data/booking_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/booking/domain/booking_use_case.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/load_status.dart';
 
 // ---------------------------------------------------------------- events
@@ -55,15 +55,12 @@ class AppointmentsState extends Equatable {
   final String? error;
 
   /// Active bookings that are still ahead, the nearest first.
-  List<Appointment> get upcoming =>
-      items.where((a) => a.upcoming).toList()..sort((a, b) => a.start.compareTo(b.start));
+  List<Appointment> get upcoming => items.where((a) => a.upcoming).toList()..sort((a, b) => a.start.compareTo(b.start));
 
   /// Finished, missed and cancelled bookings, the latest first.
-  List<Appointment> get history =>
-      items.where((a) => !a.upcoming).toList()..sort((a, b) => b.start.compareTo(a.start));
+  List<Appointment> get history => items.where((a) => !a.upcoming).toList()..sort((a, b) => b.start.compareTo(a.start));
 
-  AppointmentsState copyWith({LoadStatus? status, List<Appointment>? items, String? error}) =>
-      AppointmentsState(
+  AppointmentsState copyWith({LoadStatus? status, List<Appointment>? items, String? error}) => AppointmentsState(
         status: status ?? this.status,
         items: items ?? this.items,
         error: error,
@@ -76,19 +73,19 @@ class AppointmentsState extends Equatable {
 // ------------------------------------------------------------------ bloc
 
 class AppointmentsBloc extends Bloc<AppointmentsEvent, AppointmentsState> {
-  AppointmentsBloc(this._repository) : super(const AppointmentsState()) {
+  AppointmentsBloc(this._useCase) : super(const AppointmentsState()) {
     on<AppointmentsRequested>(_onRequested);
-    on<AppointmentCancelled>((event, emit) => _change(emit, () => _repository.cancel(event.appointmentId)));
-    on<AppointmentReviewed>((event, emit) =>
-        _change(emit, () => _repository.review(event.appointmentId, event.rating, event.comment)));
+    on<AppointmentCancelled>((event, emit) => _change(emit, () => _useCase.cancel(event.appointmentId)));
+    on<AppointmentReviewed>(
+        (event, emit) => _change(emit, () => _useCase.review(event.appointmentId, event.rating, event.comment)));
   }
 
-  final BookingRepository _repository;
+  final BookingUseCase _useCase;
 
   Future<void> _onRequested(AppointmentsRequested event, Emitter<AppointmentsState> emit) async {
     emit(state.copyWith(status: LoadStatus.loading));
     try {
-      emit(state.copyWith(status: LoadStatus.success, items: await _repository.appointments()));
+      emit(state.copyWith(status: LoadStatus.success, items: await _useCase.appointments()));
     } on ApiException catch (e) {
       emit(state.copyWith(status: LoadStatus.failure, error: e.message));
     }

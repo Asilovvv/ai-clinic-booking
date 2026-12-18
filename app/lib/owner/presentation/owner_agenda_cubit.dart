@@ -1,10 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/owner/data/owner_data_source.dart';
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/domain/owner_use_case.dart';
 
 class OwnerAgendaState extends Equatable {
   const OwnerAgendaState({
@@ -56,10 +56,10 @@ class OwnerAgendaState extends Equatable {
 
 /// The owner's schedule, one day at a time.
 class OwnerAgendaCubit extends Cubit<OwnerAgendaState> {
-  OwnerAgendaCubit(this._repository, {DateTime? today, int daysBack = 3, int daysAhead = 14})
+  OwnerAgendaCubit(this._useCase, {DateTime? today, int daysBack = 3, int daysAhead = 14})
       : super(_initial(today ?? DateTime.now(), daysBack, daysAhead));
 
-  final OwnerRepository _repository;
+  final OwnerUseCase _useCase;
 
   /// Grows with every request, so a slow answer for an old day is dropped.
   int _request = 0;
@@ -79,7 +79,7 @@ class OwnerAgendaCubit extends Cubit<OwnerAgendaState> {
     final target = day == null ? state.day : DateTime(day.year, day.month, day.day);
     emit(state.copyWith(day: target, status: LoadStatus.loading, items: target == state.day ? null : const []));
     try {
-      final items = await _repository.agenda(target);
+      final items = await _useCase.agenda(target);
       if (isClosed || request != _request) return;
       emit(state.copyWith(status: LoadStatus.success, items: items));
     } on ApiException catch (e) {
@@ -92,7 +92,7 @@ class OwnerAgendaCubit extends Cubit<OwnerAgendaState> {
   Future<bool> setStatus(int appointmentId, String status) async {
     if (state.error != null) emit(state.copyWith());
     try {
-      final changed = await _repository.setStatus(appointmentId, status);
+      final changed = await _useCase.setStatus(appointmentId, status);
       if (isClosed) return true;
       emit(state.copyWith(
         items: [for (final item in state.items) item.id == changed.id ? changed : item],

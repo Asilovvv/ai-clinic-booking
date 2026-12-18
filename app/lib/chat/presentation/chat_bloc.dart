@@ -1,11 +1,12 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
+import 'package:ai_clinic/catalog/domain/slot.dart';
+import 'package:ai_clinic/chat/domain/chat_message.dart';
+import 'package:ai_clinic/chat/domain/chat_use_case.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/formatters.dart';
 import 'package:ai_clinic/core/strings.dart';
-import 'package:ai_clinic/booking/data/booking_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
 
 // ---------------------------------------------------------------- events
 
@@ -112,7 +113,7 @@ class ChatState extends Equatable {
 /// the whole city; with it the assistant speaks for that one business.
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ChatBloc(
-    this._repository, {
+    this._useCase, {
     String userName = '',
     AppStrings Function()? strings,
     this.businessId,
@@ -130,7 +131,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
   static AppStrings _russian() => const AppStrings(AppLang.ru);
 
-  final BookingRepository _repository;
+  final ChatUseCase _useCase;
 
   /// Current interface texts (the language can change while the app runs).
   final AppStrings Function() _strings;
@@ -144,7 +145,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final history = state.messages;
     emit(state.copyWith(messages: [...history, ChatMessage.user(text)], isTyping: true));
     try {
-      final reply = await _repository.chat(
+      final reply = await _useCase.chat(
         text,
         history,
         category: businessId == null ? state.category : null,
@@ -185,12 +186,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(state.copyWith(bookingKey: slot.key));
     try {
       final appointment = moving
-          ? await _repository.reschedule(event.rescheduleId!, slot.start)
-          : await _repository.book(
+          ? await _useCase.reschedule(event.rescheduleId!, slot.start)
+          : await _useCase.book(
               serviceId: slot.serviceId,
               specialistId: slot.specialistId,
               start: slot.start,
-              source: 'chat',
             );
       // Old suggestions are stale once something is booked.
       final cleared = state.messages.map((m) => m.slots.isEmpty ? m : m.withoutSlots()).toList();

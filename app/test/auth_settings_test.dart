@@ -1,24 +1,25 @@
+import 'package:ai_clinic/auth/domain/auth_use_case.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/core/api_client.dart';
 import 'package:ai_clinic/core/config.dart';
 import 'package:ai_clinic/core/strings.dart';
-import 'package:ai_clinic/auth/data/auth_data_source.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_api.dart';
+import 'support.dart';
 
 void main() {
   late FakeApi api;
-  late AuthRepository repository;
+  late AuthUseCase repository;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     api = FakeApi(now: DateTime(2030, 1, 7, 12, 30));
-    repository = AuthRepository(api);
+    repository = locatorFor(api)<AuthUseCase>();
   });
 
   group('AuthBloc', () {
@@ -33,7 +34,7 @@ void main() {
       await repository.demoLogin('customer');
       api.token = null; // a fresh start: only the device remembers the token
 
-      final bloc = AuthBloc(AuthRepository(api))..add(const AuthStarted());
+      final bloc = AuthBloc(locatorFor(api)<AuthUseCase>())..add(const AuthStarted());
       final state = await bloc.stream.first;
 
       expect(state, isA<AuthAuthenticated>().having((s) => s.user.name, 'user', 'Айдай'));
@@ -46,7 +47,7 @@ void main() {
         ..token = null
         ..offline = true;
 
-      final bloc = AuthBloc(AuthRepository(api))..add(const AuthStarted());
+      final bloc = AuthBloc(locatorFor(api)<AuthUseCase>())..add(const AuthStarted());
       final state = await bloc.stream.first;
 
       expect(state, isA<AuthUnauthenticated>().having((s) => s.error, 'error', contains('Нет связи')));
@@ -102,7 +103,7 @@ void main() {
         'server_url': 'https://api.example.kg',
       });
       final client = ApiClient();
-      final cubit = SettingsCubit(api: client);
+      final cubit = SettingsCubit(locatorFor(client)());
       await cubit.load();
 
       expect(cubit.state.loaded, isTrue);
@@ -114,7 +115,7 @@ void main() {
 
     test('a bare address gets http://, an empty one restores the built-in server', () async {
       final client = ApiClient();
-      final cubit = SettingsCubit(api: client);
+      final cubit = SettingsCubit(locatorFor(client)());
 
       await cubit.setServerUrl(' 192.168.1.5:8000/ ');
       expect(cubit.state.serverUrl, 'http://192.168.1.5:8000/');
@@ -126,12 +127,12 @@ void main() {
     });
 
     test('remembers the theme, the language and that onboarding was seen', () async {
-      final cubit = SettingsCubit();
+      final cubit = SettingsCubit(locatorFor(ApiClient())());
       await cubit.setThemeMode(ThemeMode.light);
       await cubit.setLang(AppLang.ky);
       await cubit.completeOnboarding();
 
-      final restored = SettingsCubit();
+      final restored = SettingsCubit(locatorFor(ApiClient())());
       await restored.load();
       expect(restored.state.themeMode, ThemeMode.light);
       expect(restored.state.lang, AppLang.ky);

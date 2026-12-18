@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/auth/domain/user.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/presentation/agenda_screen.dart';
+import 'package:ai_clinic/owner/presentation/business_tab.dart';
 import 'package:ai_clinic/owner/presentation/owner_agenda_cubit.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
 import 'package:ai_clinic/owner/presentation/owner_stats_cubit.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/shared/widgets/common.dart';
-import 'package:ai_clinic/owner/presentation/agenda_screen.dart';
-import 'package:ai_clinic/owner/presentation/business_tab.dart';
 import 'package:ai_clinic/owner/presentation/services_screen.dart';
 import 'package:ai_clinic/owner/presentation/setup_screen.dart';
 import 'package:ai_clinic/owner/presentation/today_screen.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// Decides what an owner sees: the setup form until a business exists, then the cabinet.
 class OwnerGate extends StatelessWidget {
@@ -25,8 +25,7 @@ class OwnerGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.strings;
     return BlocBuilder<OwnerCubit, OwnerState>(
-      buildWhen: (prev, curr) =>
-          prev.status != curr.status || (prev.business == null) != (curr.business == null),
+      buildWhen: (prev, curr) => prev.status != curr.status || (prev.business == null) != (curr.business == null),
       builder: (context, state) {
         if (state.business != null) return OwnerShell(user: user);
         return switch (state.status) {

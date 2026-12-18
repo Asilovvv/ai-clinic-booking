@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/auth/data/auth_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/auth/domain/auth_use_case.dart';
+import 'package:ai_clinic/auth/domain/user.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 
 // ---------------------------------------------------------------- events
 
@@ -97,20 +97,20 @@ final class AuthUnauthenticated extends AuthState {
 // ------------------------------------------------------------------ bloc
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  AuthBloc(this._repository) : super(const AuthInitial()) {
+  AuthBloc(this._useCase) : super(const AuthInitial()) {
     on<AuthStarted>(_onStarted);
-    on<AuthLoginRequested>((event, emit) => _signIn(emit, () => _repository.login(event.email, event.password)));
+    on<AuthLoginRequested>((event, emit) => _signIn(emit, () => _useCase.login(event.email, event.password)));
     on<AuthRegisterRequested>((event, emit) => _signIn(
-        emit, () => _repository.register(event.name, event.email, event.password, role: event.role)));
-    on<AuthDemoRequested>((event, emit) => _signIn(emit, () => _repository.demoLogin(event.role)));
+        emit, () => _useCase.register(event.name, event.email, event.password, role: event.role)));
+    on<AuthDemoRequested>((event, emit) => _signIn(emit, () => _useCase.demoLogin(event.role)));
     on<AuthLogoutRequested>(_onLogout);
   }
 
-  final AuthRepository _repository;
+  final AuthUseCase _useCase;
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     try {
-      final user = await _repository.restoreSession();
+      final user = await _useCase.restoreSession();
       emit(user == null ? const AuthUnauthenticated() : AuthAuthenticated(user));
     } on ApiException catch (e) {
       emit(AuthUnauthenticated(error: e.message));
@@ -127,7 +127,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onLogout(AuthLogoutRequested event, Emitter<AuthState> emit) async {
-    await _repository.logout();
+    await _useCase.logout();
     emit(const AuthUnauthenticated());
   }
 }

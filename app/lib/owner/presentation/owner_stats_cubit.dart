@@ -1,10 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/owner/data/owner_data_source.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/domain/owner_stats.dart';
+import 'package:ai_clinic/owner/domain/owner_use_case.dart';
 
 class OwnerStatsState extends Equatable {
   const OwnerStatsState({this.status = LoadStatus.initial, this.stats = const OwnerStats(), this.error});
@@ -19,14 +19,14 @@ class OwnerStatsState extends Equatable {
 
 /// The numbers of the owner's dashboard.
 class OwnerStatsCubit extends Cubit<OwnerStatsState> {
-  OwnerStatsCubit(this._repository) : super(const OwnerStatsState());
+  OwnerStatsCubit(this._useCase) : super(const OwnerStatsState());
 
-  final OwnerRepository _repository;
+  final OwnerUseCase _useCase;
 
   Future<void> load() async {
     emit(OwnerStatsState(status: LoadStatus.loading, stats: state.stats));
     try {
-      final stats = await _repository.stats();
+      final stats = await _useCase.stats();
       if (!isClosed) emit(OwnerStatsState(status: LoadStatus.success, stats: stats));
     } on ApiException catch (e) {
       if (!isClosed) emit(OwnerStatsState(status: LoadStatus.failure, stats: state.stats, error: e.message));

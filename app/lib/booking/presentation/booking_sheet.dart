@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/booking/domain/appointment.dart';
 import 'package:ai_clinic/booking/presentation/booking_cubit.dart';
-import 'package:ai_clinic/core/load_status.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/domain/slot.dart';
 import 'package:ai_clinic/core/clock.dart';
 import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/di.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// What to do with the chosen slot. The client's name and phone are only
@@ -91,7 +94,7 @@ class _BookingSheetState extends State<BookingSheet> {
       loadSlots: widget.loadSlots,
       submit: (slot) => widget.onSubmit(slot, _name.text.trim(), _phone.text.trim()),
       specialistId: widget.specialistId,
-      today: context.read<AppClock>().now(),
+      today: sl<AppClock>().now(),
     )..start();
     _name.addListener(() => setState(() {}));
   }

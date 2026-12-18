@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/catalog/domain/slot.dart';
+import 'package:ai_clinic/chat/domain/chat_message.dart';
 import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/theme.dart';
 
 class AssistantAvatar extends StatelessWidget {

@@ -1,43 +1,30 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ai_clinic/auth/data/user_model.dart';
+import 'package:ai_clinic/auth/domain/user.dart';
 import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/data/models.dart';
 
-/// Sign-in, registration and the saved session.
-class AuthRepository {
-  AuthRepository(this._api);
+/// The account on the server: sign-in, registration, "who am I".
+class AuthDataSourceRemote {
+  AuthDataSourceRemote(this._api);
 
   final ApiClient _api;
-  static const _tokenKey = 'auth_token';
 
-  /// Returns the user if a saved token is still valid, null when there is no
-  /// session. Throws [ApiException] when the server cannot be reached.
-  Future<User?> restoreSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_tokenKey);
-    if (token == null) return null;
-    _api.token = token;
-    try {
-      final data = await _api.get('/me');
-      return User.fromJson(data as Map<String, dynamic>);
-    } on ApiException catch (e) {
-      _api.token = null;
-      // 401: the token is no longer valid. Anything else keeps it for the next launch.
-      if (e.statusCode != 401) rethrow;
-      await prefs.remove(_tokenKey);
-      return null;
-    }
-  }
+  /// Every later request carries this token; null signs the client out.
+  void useToken(String? token) => _api.token = token;
 
-  Future<User> login(String email, String password) =>
+  /// The user the current token belongs to.
+  Future<User> me() async => UserModel.fromJson(await _api.get('/me') as Map<String, dynamic>);
+
+  Future<(User, String)> login(String email, String password) =>
       _authenticate('/auth/login', {'email': email, 'password': password});
 
   /// [role] is "customer" or "owner".
-  Future<User> register(String name, String email, String password, {String role = 'customer'}) =>
+  Future<(User, String)> register(String name, String email, String password, {String role = 'customer'}) =>
       _authenticate('/auth/register', {'name': name, 'email': email, 'password': password, 'role': role});
 
   /// One-tap sign-in to the demo client or the demo owner.
-  Future<User> demoLogin(String role) => _authenticate('/auth/demo', {'role': role});
+  Future<(User, String)> demoLogin(String role) => _authenticate('/auth/demo', {'role': role});
 
   /// Whether the server offers demo accounts.
   Future<bool> demoAvailable() async {
@@ -49,18 +36,20 @@ class AuthRepository {
     }
   }
 
-  Future<User> _authenticate(String path, Map<String, dynamic> body) async {
+  /// The signed-in user and the token of the new session.
+  Future<(User, String)> _authenticate(String path, Map<String, dynamic> body) async {
     final data = (await _api.post(path, body)) as Map<String, dynamic>;
-    final token = data['token'] as String;
-    _api.token = token;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
-    return User.fromJson(data['user'] as Map<String, dynamic>);
+    return (UserModel.fromJson(data['user'] as Map<String, dynamic>), data['token'] as String);
   }
+}
 
-  Future<void> logout() async {
-    _api.token = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
-  }
+/// The token of the session, kept on the device between launches.
+class AuthDataSourceLocal {
+  static const _tokenKey = 'auth_token';
+
+  Future<String?> readToken() async => (await SharedPreferences.getInstance()).getString(_tokenKey);
+
+  Future<void> saveToken(String token) async => (await SharedPreferences.getInstance()).setString(_tokenKey, token);
+
+  Future<void> clearToken() async => (await SharedPreferences.getInstance()).remove(_tokenKey);
 }

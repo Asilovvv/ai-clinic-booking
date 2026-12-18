@@ -1,10 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
 import 'package:ai_clinic/core/strings.dart';
+import 'package:ai_clinic/settings/domain/settings_use_case.dart';
 
 class SettingsState extends Equatable {
   const SettingsState({
@@ -47,58 +46,44 @@ class SettingsState extends Equatable {
 
 /// Theme, language, the "onboarding seen" flag and the server address, saved on the device.
 class SettingsCubit extends Cubit<SettingsState> {
-  SettingsCubit({ApiClient? api, SettingsState initialState = const SettingsState()})
-      : _api = api,
-        super(initialState);
+  SettingsCubit(this._useCase, {SettingsState initialState = const SettingsState()}) : super(initialState);
 
-  /// The client whose address follows the setting.
-  final ApiClient? _api;
-
-  static const _themeKey = 'theme_mode';
-  static const _langKey = 'lang';
-  static const _onboardingKey = 'onboarding_done';
-  static const _serverKey = 'server_url';
+  final SettingsUseCase _useCase;
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final serverUrl = prefs.getString(_serverKey) ?? '';
-    if (serverUrl.isNotEmpty) _api?.baseUrl = serverUrl;
+    final saved = await _useCase.load();
     emit(SettingsState(
       loaded: true,
-      onboardingDone: prefs.getBool(_onboardingKey) ?? false,
-      themeMode: ThemeMode.values.asNameMap()[prefs.getString(_themeKey)] ?? ThemeMode.system,
-      lang: AppLang.values.asNameMap()[prefs.getString(_langKey)] ?? AppLang.ru,
-      serverUrl: serverUrl,
+      onboardingDone: saved.onboardingDone,
+      themeMode: ThemeMode.values.asNameMap()[saved.theme] ?? ThemeMode.system,
+      lang: AppLang.values.asNameMap()[saved.lang] ?? AppLang.ru,
+      serverUrl: saved.serverUrl,
     ));
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     emit(state.copyWith(themeMode: mode));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_themeKey, mode.name);
+    await _useCase.saveTheme(mode.name);
   }
 
   Future<void> setLang(AppLang lang) async {
     emit(state.copyWith(lang: lang));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_langKey, lang.name);
+    await _useCase.saveLang(lang.name);
   }
 
   Future<void> completeOnboarding() async {
     emit(state.copyWith(onboardingDone: true));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_onboardingKey, true);
+    await _useCase.completeOnboarding();
   }
 
   /// Points the app at another server. An empty value restores the built-in
   /// address; "192.168.1.5:8000" is read as "http://192.168.1.5:8000".
   Future<void> setServerUrl(String value) async {
-    var url = value.trim();
-    if (url.isNotEmpty && !url.contains('://')) url = 'http://$url';
-    _api?.baseUrl = url;
+    final url = SettingsUseCase.normalizeServerUrl(value);
+    // The app talks to the new server from this line on; the screen learns it next.
+    final saved = _useCase.saveServerUrl(url);
     emit(state.copyWith(serverUrl: url));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_serverKey, url);
+    await saved;
   }
 }
 

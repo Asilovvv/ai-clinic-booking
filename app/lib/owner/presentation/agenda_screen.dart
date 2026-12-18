@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/booking/presentation/booking_sheet.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
+import 'package:ai_clinic/core/formatters.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/di.dart';
+import 'package:ai_clinic/owner/domain/owner_use_case.dart';
+import 'package:ai_clinic/owner/presentation/appointment_tile.dart';
 import 'package:ai_clinic/owner/presentation/owner_agenda_cubit.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/owner/data/owner_data_source.dart';
-import 'package:ai_clinic/booking/presentation/booking_sheet.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
-import 'package:ai_clinic/owner/presentation/appointment_tile.dart';
 
 /// The schedule of one day with a strip of days to switch between.
 class AgendaScreen extends StatelessWidget {
@@ -75,8 +76,8 @@ class AgendaScreen extends StatelessWidget {
 Future<void> startManualBooking(BuildContext context) async {
   final business = context.read<OwnerCubit>().state.business;
   if (business == null) return;
-  final catalog = context.read<CatalogRepository>();
-  final owner = context.read<OwnerRepository>();
+  final catalog = sl<CatalogUseCase>();
+  final owner = sl<OwnerUseCase>();
   final agenda = context.read<OwnerAgendaCubit>();
   final strings = context.read<SettingsCubit>().state.strings;
   if (business.services.isEmpty) {

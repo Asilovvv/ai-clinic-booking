@@ -1,27 +1,28 @@
+import 'package:ai_clinic/auth/domain/auth_use_case.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/domain/owner_use_case.dart';
 import 'package:ai_clinic/owner/presentation/owner_agenda_cubit.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
 import 'package:ai_clinic/owner/presentation/owner_stats_cubit.dart';
-import 'package:ai_clinic/auth/data/auth_data_source.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/owner/data/owner_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_api.dart';
+import 'support.dart';
 
 void main() {
   final now = DateTime(2030, 1, 7, 12, 30); // Monday
   late FakeApi api;
-  late OwnerRepository owner;
-  late CatalogRepository catalog;
+  late OwnerUseCase owner;
+  late CatalogUseCase catalog;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     api = FakeApi(now: now);
-    owner = OwnerRepository(api);
-    catalog = CatalogRepository(api);
-    await AuthRepository(api).demoLogin('owner');
+    owner = locatorFor(api)<OwnerUseCase>();
+    catalog = locatorFor(api)<CatalogUseCase>();
+    await locatorFor(api)<AuthUseCase>().demoLogin('owner');
   });
 
   group('OwnerCubit', () {
@@ -36,7 +37,7 @@ void main() {
     });
 
     test('a new owner has no business until they create one from a niche template', () async {
-      await AuthRepository(api).register('Асель', 'asel@example.kg', 'secret1', role: 'owner');
+      await locatorFor(api)<AuthUseCase>().register('Асель', 'asel@example.kg', 'secret1', role: 'owner');
       final cubit = OwnerCubit(owner, catalog);
       await cubit.load();
       expect(cubit.state.status, LoadStatus.success);
@@ -71,7 +72,7 @@ void main() {
     });
 
     test('a refused change leaves the business as it was and reports why', () async {
-      await AuthRepository(api).register('Асель', 'asel@example.kg', 'secret1', role: 'owner');
+      await locatorFor(api)<AuthUseCase>().register('Асель', 'asel@example.kg', 'secret1', role: 'owner');
       final cubit = OwnerCubit(owner, catalog);
       await cubit.load();
       await cubit.createBusiness(category: 'barber', name: 'Barber Asel');

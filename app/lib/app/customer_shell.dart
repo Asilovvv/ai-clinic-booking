@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/auth/domain/user.dart';
+import 'package:ai_clinic/auth/presentation/profile_screen.dart';
 import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
-import 'package:ai_clinic/chat/presentation/chat_bloc.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/shared/widgets/common.dart';
 import 'package:ai_clinic/booking/presentation/appointments_screen.dart';
 import 'package:ai_clinic/catalog/presentation/catalog_screen.dart';
+import 'package:ai_clinic/chat/presentation/chat_bloc.dart';
 import 'package:ai_clinic/chat/presentation/chat_view.dart';
-import 'package:ai_clinic/auth/presentation/profile_screen.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// The client's side of the app: catalog, AI administrator, bookings and profile.
 class CustomerShell extends StatefulWidget {

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/settings/presentation/language_button.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/theme.dart';
-import 'package:ai_clinic/settings/presentation/language_button.dart';
 
 /// Three intro pages shown on the first launch.
 class OnboardingScreen extends StatefulWidget {

@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/booking/domain/booking_use_case.dart';
 import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
-import 'package:ai_clinic/core/load_status.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/booking/data/booking_data_source.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:ai_clinic/booking/presentation/booking_sheet.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
+import 'package:ai_clinic/core/formatters.dart';
+import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/di.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// The client's bookings: what is ahead and what has passed.
@@ -163,8 +164,8 @@ class _UpcomingCard extends StatelessWidget {
   }
 
   Future<void> _move(BuildContext context) async {
-    final catalog = context.read<CatalogRepository>();
-    final booking = context.read<BookingRepository>();
+    final catalog = sl<CatalogUseCase>();
+    final booking = sl<BookingUseCase>();
     final bloc = context.read<AppointmentsBloc>();
     final strings = context.read<SettingsCubit>().state.strings;
     final moved = await showBookingSheet(

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/core/formatters.dart';
 import 'package:ai_clinic/owner/presentation/owner_agenda_cubit.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:ai_clinic/shared/theme.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
 

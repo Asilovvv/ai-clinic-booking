@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/core/formatters.dart';
 import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/domain/owner_stats.dart';
+import 'package:ai_clinic/owner/presentation/appointment_tile.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
 import 'package:ai_clinic/owner/presentation/owner_stats_cubit.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
-import 'package:ai_clinic/owner/presentation/appointment_tile.dart';
 
 /// The owner's dashboard: today's numbers, the week and today's schedule.
 class TodayScreen extends StatelessWidget {

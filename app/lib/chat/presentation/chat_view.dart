@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
+import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
 import 'package:ai_clinic/catalog/presentation/catalog_bloc.dart';
+import 'package:ai_clinic/chat/domain/chat_use_case.dart';
 import 'package:ai_clinic/chat/presentation/chat_bloc.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/strings.dart';
-import 'package:ai_clinic/booking/data/booking_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:ai_clinic/chat/presentation/chat_widgets.dart';
+import 'package:ai_clinic/core/strings.dart';
+import 'package:ai_clinic/di.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// The conversation with the AI administrator: messages, slot cards, quick
@@ -247,9 +248,6 @@ class BusinessChatPage extends StatelessWidget {
 
   final Business business;
 
-  static Route<void> route(Business business) =>
-      MaterialPageRoute(builder: (_) => BusinessChatPage(business: business));
-
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
@@ -257,7 +255,7 @@ class BusinessChatPage extends StatelessWidget {
     final auth = context.read<AuthBloc>().state;
     return BlocProvider(
       create: (context) => ChatBloc(
-        context.read<BookingRepository>(),
+        sl<ChatUseCase>(),
         userName: auth is AuthAuthenticated ? auth.user.name : '',
         strings: () => settings.state.strings,
         businessId: business.id,

@@ -1,14 +1,19 @@
+import 'package:ai_clinic/booking/data/booking_models.dart';
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/catalog/data/catalog_models.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
 import 'package:ai_clinic/core/api_client.dart';
 import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/owner/data/owner_models.dart';
+import 'package:ai_clinic/owner/domain/owner_stats.dart';
 
-/// The owner's cabinet: the business, its services and staff, the schedule and statistics.
-class OwnerRepository {
-  OwnerRepository(this._api);
+/// The owner's cabinet on the server: the business, its services and staff, the schedule and statistics.
+class OwnerDataSourceRemote {
+  OwnerDataSourceRemote(this._api);
 
   final ApiClient _api;
 
-  static Business _business(dynamic data) => Business.fromJson(data as Map<String, dynamic>);
+  static Business _business(dynamic data) => BusinessModel.fromJson(data as Map<String, dynamic>);
 
   /// The owner's business, or null when it has not been created yet.
   Future<Business?> business() async {
@@ -87,9 +92,8 @@ class OwnerRepository {
   /// Adds a specialist, or renames the one with [id].
   Future<Business> saveSpecialist({int? id, required String name, String title = '', List<int>? serviceIds}) async {
     final body = {'name': name, 'title': title, 'service_ids': serviceIds};
-    return _business(id == null
-        ? await _api.post('/owner/specialists', body)
-        : await _api.patch('/owner/specialists/$id', body));
+    return _business(
+        id == null ? await _api.post('/owner/specialists', body) : await _api.patch('/owner/specialists/$id', body));
   }
 
   Future<Business> deleteSpecialist(int id) async => _business(await _api.delete('/owner/specialists/$id'));
@@ -97,13 +101,13 @@ class OwnerRepository {
   /// The schedule of one day.
   Future<List<Appointment>> agenda(DateTime day) async {
     final data = (await _api.get('/owner/appointments', query: {'date': formatApiDay(day)})) as List;
-    return data.map((e) => Appointment.fromJson(e as Map<String, dynamic>)).toList();
+    return data.map((e) => AppointmentModel.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// [status] is booked, completed, no_show or cancelled.
   Future<Appointment> setStatus(int appointmentId, String status) async {
     final data = await _api.patch('/owner/appointments/$appointmentId', {'status': status});
-    return Appointment.fromJson(data as Map<String, dynamic>);
+    return AppointmentModel.fromJson(data as Map<String, dynamic>);
   }
 
   /// Books a client who called or walked in.
@@ -121,11 +125,11 @@ class OwnerRepository {
       'client_name': clientName,
       'client_phone': clientPhone,
     });
-    return Appointment.fromJson(data as Map<String, dynamic>);
+    return AppointmentModel.fromJson(data as Map<String, dynamic>);
   }
 
   Future<OwnerStats> stats({int days = 7}) async {
     final data = await _api.get('/owner/stats', query: {'days': '$days'});
-    return OwnerStats.fromJson(data as Map<String, dynamic>);
+    return OwnerStatsModel.fromJson(data as Map<String, dynamic>);
   }
 }

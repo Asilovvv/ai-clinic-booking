@@ -1,18 +1,20 @@
+import 'package:ai_clinic/auth/domain/auth_use_case.dart';
+import 'package:ai_clinic/booking/domain/booking_use_case.dart';
 import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
 import 'package:ai_clinic/booking/presentation/booking_cubit.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
 import 'package:ai_clinic/catalog/presentation/business_cubit.dart';
 import 'package:ai_clinic/catalog/presentation/catalog_bloc.dart';
 import 'package:ai_clinic/chat/presentation/chat_bloc.dart';
 import 'package:ai_clinic/core/load_status.dart';
-import 'package:ai_clinic/auth/data/auth_data_source.dart';
-import 'package:ai_clinic/booking/data/booking_data_source.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ai_clinic/chat/domain/chat_message.dart';
+import 'package:ai_clinic/chat/domain/chat_use_case.dart';
 
 import 'fake_api.dart';
+import 'support.dart';
 
 /// Barbershop Blade in the fake data: business 2, "Мужская стрижка" is service 5,
 /// performed by specialists 4 and 5.
@@ -22,18 +24,20 @@ const _haircut = 5;
 void main() {
   final now = DateTime(2030, 1, 7, 12, 30); // Monday
   late FakeApi api;
-  late CatalogRepository catalog;
-  late BookingRepository booking;
+  late CatalogUseCase catalog;
+  late BookingUseCase booking;
+  late ChatUseCase chat;
 
   Future<void> signIn(FakeApi api) async {
     SharedPreferences.setMockInitialValues({});
-    await AuthRepository(api).demoLogin('customer');
+    await locatorFor(api)<AuthUseCase>().demoLogin('customer');
   }
 
   setUp(() async {
     api = FakeApi(now: now);
-    catalog = CatalogRepository(api);
-    booking = BookingRepository(api);
+    catalog = locatorFor(api)<CatalogUseCase>();
+    booking = locatorFor(api)<BookingUseCase>();
+    chat = locatorFor(api)<ChatUseCase>();
     await signIn(api);
   });
 
@@ -93,8 +97,8 @@ void main() {
 
   group('BookingCubit', () {
     BookingCubit build({DateTime? today, int? specialistId, FakeApi? server}) {
-      final repository = server == null ? catalog : CatalogRepository(server);
-      final bookings = server == null ? booking : BookingRepository(server);
+      final repository = server == null ? catalog : locatorFor(server)<CatalogUseCase>();
+      final bookings = server == null ? booking : locatorFor(server)<BookingUseCase>();
       return BookingCubit(
         today: today ?? now,
         specialistId: specialistId,
@@ -206,7 +210,7 @@ void main() {
 
   group('ChatBloc', () {
     ChatBloc build({int? businessId, String businessName = ''}) =>
-        ChatBloc(booking, userName: 'Айдай', businessId: businessId, businessName: businessName);
+        ChatBloc(chat, userName: 'Айдай', businessId: businessId, businessName: businessName);
 
     test('greets the client by name, or on behalf of one business', () {
       expect(build().state.messages.single.text, contains('Здравствуйте, Айдай!'));
@@ -298,7 +302,7 @@ void main() {
         for (var i = 0; i < 12; i++) ChatMessage.user('message $i'),
         const ChatMessage.error('Нет связи'),
       ];
-      await booking.chat('Стрижка', history);
+      await chat.chat('Стрижка', history);
       final sent = (api.lastBody!['history'] as List).cast<Map<String, dynamic>>();
       expect(sent, hasLength(10));
       expect(sent.first['text'], 'message 2');

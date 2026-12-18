@@ -1,9 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
+import 'package:ai_clinic/catalog/domain/category.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/load_status.dart';
 
 // ---------------------------------------------------------------- events
@@ -96,19 +97,19 @@ class CatalogState extends Equatable {
 // ------------------------------------------------------------------ bloc
 
 class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
-  CatalogBloc(this._repository) : super(const CatalogState()) {
+  CatalogBloc(this._useCase) : super(const CatalogState()) {
     on<CatalogRequested>(_onRequested);
     on<CatalogCategorySelected>((event, emit) => emit(state.copyWith(selected: event.category)));
     on<CatalogSearchChanged>((event, emit) => emit(state.copyWith(query: event.query)));
   }
 
-  final CatalogRepository _repository;
+  final CatalogUseCase _useCase;
 
   Future<void> _onRequested(CatalogRequested event, Emitter<CatalogState> emit) async {
     emit(state.copyWith(status: LoadStatus.loading));
     try {
-      final categories = await _repository.categories();
-      final businesses = await _repository.businesses();
+      final categories = await _useCase.categories();
+      final businesses = await _useCase.businesses();
       emit(state.copyWith(status: LoadStatus.success, categories: categories, businesses: businesses));
     } on ApiException catch (e) {
       emit(state.copyWith(status: LoadStatus.failure, error: e.message));

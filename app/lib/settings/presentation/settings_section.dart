@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/auth/domain/user.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/core/config.dart';
 import 'package:ai_clinic/core/strings.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// Who is signed in.

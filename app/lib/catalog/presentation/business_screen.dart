@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:ai_clinic/booking/domain/booking_use_case.dart';
 import 'package:ai_clinic/booking/presentation/appointments_bloc.dart';
-import 'package:ai_clinic/catalog/presentation/business_cubit.dart';
-import 'package:ai_clinic/core/load_status.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/booking/data/booking_data_source.dart';
-import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:ai_clinic/booking/presentation/booking_sheet.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
+import 'package:ai_clinic/catalog/presentation/business_cubit.dart';
+import 'package:ai_clinic/core/formatters.dart';
+import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/di.dart';
+import 'package:ai_clinic/routes/app_route.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
-import 'package:ai_clinic/chat/presentation/chat_view.dart';
 
 /// The page of one business: what it offers, who works there and what clients say.
 class BusinessScreen extends StatelessWidget {
@@ -22,13 +24,10 @@ class BusinessScreen extends StatelessWidget {
   /// The catalog's summary, shown while the full card is loading.
   final Business? preview;
 
-  static Route<void> route(Business preview) =>
-      MaterialPageRoute(builder: (_) => BusinessScreen(businessId: preview.id, preview: preview));
-
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => BusinessCubit(context.read<CatalogRepository>(), businessId, preview: preview)..load(),
+      create: (context) => BusinessCubit(sl<CatalogUseCase>(), businessId, preview: preview)..load(),
       child: const _BusinessView(),
     );
   }
@@ -38,8 +37,8 @@ class _BusinessView extends StatelessWidget {
   const _BusinessView();
 
   Future<void> _book(BuildContext context, Business business, Service service) async {
-    final catalog = context.read<CatalogRepository>();
-    final booking = context.read<BookingRepository>();
+    final catalog = sl<CatalogUseCase>();
+    final booking = sl<BookingUseCase>();
     final appointments = context.read<AppointmentsBloc>();
     final strings = context.read<SettingsCubit>().state.strings;
     final appointment = await showBookingSheet(
@@ -51,8 +50,7 @@ class _BusinessView extends StatelessWidget {
         formatMoney(service.price, strings),
       ].join(' · '),
       specialists: business.specialists.where((s) => service.specialistIds.contains(s.id)).toList(),
-      loadSlots: (day, specialistId) =>
-          catalog.slots(business.id, service.id, day: day, specialistId: specialistId),
+      loadSlots: (day, specialistId) => catalog.slots(business.id, service.id, day: day, specialistId: specialistId),
       onSubmit: (slot, _, __) =>
           booking.book(serviceId: slot.serviceId, specialistId: slot.specialistId, start: slot.start),
     );
@@ -104,7 +102,7 @@ class _BusinessView extends StatelessWidget {
                   ),
                   onPressed: () {
                     hideMessage(context);
-                    Navigator.of(context).push(BusinessChatPage.route(business));
+                    context.go(AppRoutes.businessChat(business.id), extra: business);
                   },
                   icon: const Icon(Icons.auto_awesome),
                   label: Text(strings.askAi),

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/auth/domain/user.dart';
+import 'package:ai_clinic/owner/presentation/business_form.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/shared/widgets/common.dart';
 import 'package:ai_clinic/settings/presentation/settings_section.dart';
-import 'package:ai_clinic/owner/presentation/business_form.dart';
+import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// The business card as clients see it, the switch that hides it, and the app settings.
 class BusinessTab extends StatelessWidget {

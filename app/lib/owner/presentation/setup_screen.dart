@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
+import 'package:ai_clinic/owner/presentation/business_form.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
+import 'package:ai_clinic/settings/presentation/language_button.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
-import 'package:ai_clinic/settings/presentation/language_button.dart';
-import 'package:ai_clinic/owner/presentation/business_form.dart';
 
 /// First step for a new owner: describe the business.
 class SetupScreen extends StatelessWidget {

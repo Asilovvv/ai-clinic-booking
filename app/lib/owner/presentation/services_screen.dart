@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/core/formatters.dart';
 import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
 
 const _durations = [30, 60, 90, 120, 150, 180];
@@ -77,8 +77,7 @@ class ServicesScreen extends StatelessWidget {
             label: Text(strings.addService),
           ),
         ),
-        if (business.services.isEmpty)
-          AppCard(child: Text(strings.noServices, style: text.bodyMedium)),
+        if (business.services.isEmpty) AppCard(child: Text(strings.noServices, style: text.bodyMedium)),
         for (final service in business.services)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

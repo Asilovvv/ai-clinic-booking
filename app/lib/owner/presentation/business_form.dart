@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/domain/category.dart';
 import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/theme.dart';
 
 /// What the owner typed into [BusinessForm].

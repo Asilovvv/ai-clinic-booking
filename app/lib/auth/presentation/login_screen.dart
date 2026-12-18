@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/core/config.dart';
-import 'package:ai_clinic/auth/data/auth_data_source.dart';
-import 'package:ai_clinic/shared/theme.dart';
-import 'package:ai_clinic/settings/presentation/language_button.dart';
 import 'package:ai_clinic/app/splash_screen.dart';
+import 'package:ai_clinic/auth/domain/auth_use_case.dart';
+import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
+import 'package:ai_clinic/core/config.dart';
+import 'package:ai_clinic/di.dart';
+import 'package:ai_clinic/settings/presentation/language_button.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/shared/theme.dart';
 
 /// Sign-in and registration for both roles, plus one-tap demo accounts.
 class LoginScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _checkDemo() async {
-    final demo = await context.read<AuthRepository>().demoAvailable();
+    final demo = await sl<AuthUseCase>().demoAvailable();
     if (mounted) setState(() => _demo = demo);
   }
 

@@ -1,8 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/core/api_client.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/booking/domain/appointment.dart';
+import 'package:ai_clinic/catalog/domain/slot.dart';
+import 'package:ai_clinic/core/api_exception.dart';
 import 'package:ai_clinic/core/load_status.dart';
 
 /// Loads the free slots of one day for the chosen specialist (null = any).

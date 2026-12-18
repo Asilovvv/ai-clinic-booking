@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:ai_clinic/catalog/domain/business.dart';
 import 'package:ai_clinic/catalog/presentation/catalog_bloc.dart';
-import 'package:ai_clinic/core/load_status.dart';
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/core/formatters.dart';
-import 'package:ai_clinic/data/models.dart';
+import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/routes/app_route.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/shared/theme.dart';
 import 'package:ai_clinic/shared/widgets/common.dart';
-import 'package:ai_clinic/catalog/presentation/business_screen.dart';
 
 /// The city's businesses: search, niches and cards.
 class CatalogScreen extends StatelessWidget {
@@ -210,7 +211,7 @@ class BusinessCard extends StatelessWidget {
     return AppCard(
       onTap: () {
         hideMessage(context);
-        Navigator.of(context).push(BusinessScreen.route(business));
+        context.go(AppRoutes.business(business.id), extra: business);
       },
       child: Row(
         children: [

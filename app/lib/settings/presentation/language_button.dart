@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/core/strings.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 
 /// Globe button with a menu of interface languages.
 class LanguageButton extends StatelessWidget {

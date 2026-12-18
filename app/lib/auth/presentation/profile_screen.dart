@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:ai_clinic/auth/domain/user.dart';
 import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
-import 'package:ai_clinic/data/models.dart';
-import 'package:ai_clinic/shared/widgets/common.dart';
 import 'package:ai_clinic/settings/presentation/settings_section.dart';
+import 'package:ai_clinic/shared/widgets/common.dart';
 
 /// The client's account and the app settings.
 class ProfileScreen extends StatelessWidget {
