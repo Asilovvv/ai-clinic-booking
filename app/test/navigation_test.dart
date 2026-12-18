@@ -3,6 +3,7 @@
 import 'package:ai_clinic/app/app.dart';
 import 'package:ai_clinic/app/splash_screen.dart';
 import 'package:ai_clinic/auth/domain/auth_use_case.dart';
+import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
 import 'package:ai_clinic/auth/presentation/login_screen.dart';
 import 'package:ai_clinic/core/clock.dart';
 import 'package:ai_clinic/routes/app_route.dart';
@@ -112,6 +113,58 @@ void main() {
       expect(_address(tester), AppRoutes.businessChat(4040));
       expect(find.text('Заведение не найдено'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
+    });
+  });
+
+  group('a page asked for before sign-in', () {
+    testWidgets('opens right after the sign-in', (tester) async {
+      await startApp(tester, now: _now);
+
+      await _open(tester, AppRoutes.business(2));
+      expect(_address(tester), AppRoutes.login);
+      expect(find.text('Вход'), findsOneWidget);
+
+      await _tap(tester, find.byKey(const ValueKey('demo-customer')));
+      expect(_address(tester), AppRoutes.business(2));
+      expect(find.text('Барбершоп Blade'), findsWidgets);
+
+      // The catalog is under it: Back leads there, as after a tap in the catalog.
+      await _tap(tester, find.byType(BackButton));
+      expect(_address(tester), AppRoutes.home);
+    });
+
+    testWidgets('opens after a reload: the saved session returns to the address in the browser', (tester) async {
+      usePhoneScreen(tester);
+      SharedPreferences.setMockInitialValues({'onboarding_done': true});
+      final api = FakeApi(now: _now);
+      await locatorFor(api)<AuthUseCase>().demoLogin('customer');
+      api.token = null;
+      setupAppLocator(api, clock: AppClock(() => _now));
+      // A browser gives a freshly loaded app the address in its address bar...
+      tester.platformDispatcher.defaultRouteNameTestValue = AppRoutes.businessChat(2);
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+      await tester.pumpWidget(const SmileApp());
+      // ...and by the time the session is restored, that bar shows the splash.
+      expect(_address(tester), AppRoutes.splash);
+      tester.platformDispatcher.defaultRouteNameTestValue = AppRoutes.splash;
+      await tester.pumpAndSettle();
+
+      expect(_address(tester), AppRoutes.businessChat(2));
+      expect(find.textContaining('Я ИИ-администратор «Барбершоп Blade»'), findsOneWidget);
+    });
+
+    testWidgets('is not opened for an owner, and the next client starts from the catalog', (tester) async {
+      await startApp(tester, now: _now);
+      await _open(tester, AppRoutes.business(2));
+
+      await _tap(tester, find.byKey(const ValueKey('demo-owner')));
+      expect(_address(tester), AppRoutes.owner);
+
+      tester.element(find.byType(NavigationBar)).read<AuthBloc>().add(const AuthLogoutRequested());
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('demo-customer')));
+      expect(_address(tester), AppRoutes.home);
     });
   });
 

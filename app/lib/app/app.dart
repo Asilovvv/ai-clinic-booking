@@ -23,6 +23,7 @@ class SmileApp extends StatefulWidget {
 class _SmileAppState extends State<SmileApp> {
   late final _settings = SettingsCubit(sl());
   late final _auth = AuthBloc(sl());
+  final _asked = AskedPage();
 
   @override
   void initState() {
@@ -45,13 +46,15 @@ class _SmileAppState extends State<SmileApp> {
         BlocProvider.value(value: _settings),
         BlocProvider.value(value: _auth),
       ],
-      child: const _Root(),
+      child: _Root(asked: _asked),
     );
   }
 }
 
 class _Root extends StatelessWidget {
-  const _Root();
+  const _Root({required this.asked});
+
+  final AskedPage asked;
 
   @override
   Widget build(BuildContext context) {
@@ -60,16 +63,17 @@ class _Root extends StatelessWidget {
       return state is AuthAuthenticated ? state.user : null;
     });
     // A new router and a new navigator for every session: nothing of the previous account stays on screen.
-    final app = _SessionApp(key: ValueKey('app-${user?.id}'), user: user);
+    final app = _SessionApp(key: ValueKey('app-${user?.id}'), user: user, asked: asked);
     return user == null ? app : SessionScope(key: ValueKey('session-${user.id}'), user: user, child: app);
   }
 }
 
 /// The app of one session: before sign-in, or of one signed-in user.
 class _SessionApp extends StatefulWidget {
-  const _SessionApp({super.key, required this.user});
+  const _SessionApp({super.key, required this.user, required this.asked});
 
   final User? user;
+  final AskedPage asked;
 
   @override
   State<_SessionApp> createState() => _SessionAppState();
@@ -85,7 +89,13 @@ class _SessionAppState extends State<_SessionApp> {
     final settings = context.read<SettingsCubit>();
     final auth = context.read<AuthBloc>();
     _changes = StreamsListenable([settings.stream, auth.stream]);
-    _router = createAppRoute(user: widget.user, settings: settings, auth: auth, refresh: _changes);
+    _router = createAppRoute(
+      user: widget.user,
+      settings: settings,
+      auth: auth,
+      refresh: _changes,
+      asked: widget.asked,
+    );
   }
 
   @override

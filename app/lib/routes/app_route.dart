@@ -39,20 +39,60 @@ abstract final class AppRoutes {
 /// The pages of a business. An id has at most nine digits, so it always fits an int.
 final _businessPages = RegExp(r'^/business/\d{1,9}(/chat)?$');
 
+/// The address a visitor asked for before signing in: a link to a business, or
+/// the page that was open when the browser reloaded. The client's session that
+/// starts next opens there instead of the catalog.
+class AskedPage {
+  String? _location;
+
+  /// Remembers [location] when it is a page of a business.
+  void note(String location) {
+    if (_businessPages.hasMatch(location)) _location = location;
+  }
+
+  /// The remembered address; it is forgotten once taken.
+  String? take() {
+    final location = _location;
+    _location = null;
+    return location;
+  }
+}
+
 /// The routes of one session. [user] is null until somebody signs in; the app
 /// builds a new router when a session starts or ends, so a page of one account
 /// never stays on screen for another. [refresh] makes the router ask [guardRoute]
-/// again when the settings or the sign-in state change.
+/// again when the settings or the sign-in state change. [asked] carries a page
+/// asked for before the sign-in over to the session after it.
 GoRouter createAppRoute({
   required User? user,
   required SettingsCubit settings,
   required AuthBloc auth,
   required Listenable refresh,
+  required AskedPage asked,
 }) {
+  // Taken by every new session, so an address noted long ago never opens later.
+  final askedPage = user == null ? null : asked.take();
+  final String start;
+  if (user == null) {
+    start = AppRoutes.splash;
+  } else if (user.isOwner) {
+    start = AppRoutes.owner;
+  } else {
+    start = askedPage ?? AppRoutes.home;
+  }
   return GoRouter(
-    initialLocation: user == null ? AppRoutes.splash : (user.isOwner ? AppRoutes.owner : AppRoutes.home),
+    initialLocation: start,
+    // A session starts on its own first page: when it begins, the browser's
+    // address bar still shows a page of the time before the sign-in.
+    overridePlatformDefaultLocation: user != null,
+    // The pages before sign-in share one entry of the browser's history, so
+    // Back never returns to the sign-in form of a session that has started.
+    routerNeglect: user == null,
     refreshListenable: refresh,
-    redirect: (context, state) => guardRoute(state.uri.path, user: user, settings: settings.state, auth: auth.state),
+    redirect: (context, state) {
+      if (user == null) asked.note(state.uri.path);
+      return guardRoute(state.uri.path, user: user, settings: settings.state, auth: auth.state);
+    },
     routes: <RouteBase>[
       // The three pages before sign-in replace each other at once, without a page animation.
       GoRoute(path: AppRoutes.splash, pageBuilder: (context, state) => _instant(state, const SplashScreen())),
