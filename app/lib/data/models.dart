@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../core/formatters.dart';
+import 'package:ai_clinic/core/formatters.dart';
 
 List<int> _ints(dynamic value) => (value as List? ?? const []).map((e) => e as int).toList();
 

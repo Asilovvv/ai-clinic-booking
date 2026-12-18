@@ -5,8 +5,8 @@
 //
 // Lives outside test/ on purpose: it produces images, it does not check them.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
-import 'package:ai_clinic/bloc/settings_cubit.dart';
-import 'package:ai_clinic/ui/customer/customer_shell.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
+import 'package:ai_clinic/app/customer_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';

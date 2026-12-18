@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'config.dart';
+import 'package:ai_clinic/core/config.dart';
 
 class ApiException implements Exception {
   ApiException(this.statusCode, this.message);

@@ -1,10 +1,10 @@
-import 'package:ai_clinic/bloc/load_status.dart';
-import 'package:ai_clinic/bloc/owner_agenda_cubit.dart';
-import 'package:ai_clinic/bloc/owner_cubit.dart';
-import 'package:ai_clinic/bloc/owner_stats_cubit.dart';
-import 'package:ai_clinic/data/auth_repository.dart';
-import 'package:ai_clinic/data/catalog_repository.dart';
-import 'package:ai_clinic/data/owner_repository.dart';
+import 'package:ai_clinic/core/load_status.dart';
+import 'package:ai_clinic/owner/presentation/owner_agenda_cubit.dart';
+import 'package:ai_clinic/owner/presentation/owner_cubit.dart';
+import 'package:ai_clinic/owner/presentation/owner_stats_cubit.dart';
+import 'package:ai_clinic/auth/data/auth_data_source.dart';
+import 'package:ai_clinic/catalog/data/catalog_data_source.dart';
+import 'package:ai_clinic/owner/data/owner_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

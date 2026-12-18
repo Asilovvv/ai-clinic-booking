@@ -1,9 +1,9 @@
-import 'package:ai_clinic/bloc/auth_bloc.dart';
-import 'package:ai_clinic/bloc/settings_cubit.dart';
+import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
+import 'package:ai_clinic/settings/presentation/settings_cubit.dart';
 import 'package:ai_clinic/core/api_client.dart';
 import 'package:ai_clinic/core/config.dart';
 import 'package:ai_clinic/core/strings.dart';
-import 'package:ai_clinic/data/auth_repository.dart';
+import 'package:ai_clinic/auth/data/auth_data_source.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
