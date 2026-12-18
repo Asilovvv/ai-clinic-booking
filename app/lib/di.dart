@@ -29,17 +29,16 @@ import 'package:ai_clinic/settings/domain/settings_use_case.dart';
 
 /// The service locator: the one place that knows which class implements what.
 /// Screens and blocs ask it for a use case: `sl<CatalogUseCase>()`.
-GetIt sl = GetIt.instance;
+final GetIt sl = GetIt.instance;
 
 /// Builds the chain of every feature, from the outside in:
 /// ApiClient → data source → repository → use case.
 ///
-/// The app calls it once in `main`. Tests pass an in-memory server as [api] and a
-/// fixed [clock]; a test that needs two servers at once gives each its own [locator].
+/// The app calls it once in `main`; registering a class twice is an error. Tests
+/// pass an in-memory server as [api] and a fixed [clock]; a test that needs two
+/// servers at once gives each its own [locator].
 void setupLocator({ApiClient? api, AppClock clock = const AppClock(), GetIt? locator}) {
   final di = locator ?? sl;
-  // A second start (the next test, a hot restart) replaces what the first one registered.
-  di.allowReassignment = true;
 
   // Core: one HTTP client for the whole app, it carries the session token.
   di.registerLazySingleton<ApiClient>(() => api ?? ApiClient());

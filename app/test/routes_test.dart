@@ -88,6 +88,26 @@ void main() {
     test('a sign-out leaves the page as it is: the signed-out app takes over', () {
       expect(guardRoute(AppRoutes.home, user: _client, settings: _ready, auth: const AuthUnauthenticated()), isNull);
     });
+
+    test('the id of a business is a number of at most nine digits', () {
+      expect(guard('/business/123456789', _client), isNull);
+      expect(guard('/business/123456789/chat', _client), isNull);
+      expect(guard('/business/1234567890', _client), AppRoutes.home);
+      expect(guard('/business/99999999999999999999/chat', _client), AppRoutes.home);
+    });
+
+    test('a device that has not seen the onboarding starts with it, a saved session included', () {
+      const firstLaunch = SettingsState(loaded: true);
+      String? first(String location, User user) =>
+          guardRoute(location, user: user, settings: firstLaunch, auth: AuthAuthenticated(user));
+
+      expect(first(AppRoutes.home, _client), AppRoutes.onboarding);
+      expect(first(AppRoutes.owner, _owner), AppRoutes.onboarding);
+      expect(first(AppRoutes.onboarding, _client), isNull);
+      // Once the onboarding is seen, each role goes to its own side.
+      expect(guard(AppRoutes.onboarding, _client), AppRoutes.home);
+      expect(guard(AppRoutes.onboarding, _owner), AppRoutes.owner);
+    });
   });
 
   group('setupLocator', () {
@@ -103,8 +123,8 @@ void main() {
       expect(await di<AuthUseCase>().demoLogin('customer'), isA<User>());
       expect(await di<CatalogUseCase>().categories(), hasLength(10));
       expect(await di<BookingUseCase>().appointments(), isA<List<Object>>());
-      expect(di<ChatUseCase>(), isNotNull);
-      expect(di<OwnerUseCase>(), isNotNull);
+      expect(di<ChatUseCase>(), isA<ChatUseCase>());
+      expect(di<OwnerUseCase>(), isA<OwnerUseCase>());
       expect((await di<SettingsUseCase>().load()).onboardingDone, isFalse);
     });
 
@@ -117,13 +137,19 @@ void main() {
       expect(first<ApiClient>(), isNot(same(second<ApiClient>())));
     });
 
-    test('a second start of the app replaces what the first one registered', () {
+    test('the app registers once: a second setupLocator on the same locator is an error', () {
+      final locator = locatorFor(FakeApi(now: DateTime(2030)));
+
+      expect(() => setupLocator(api: FakeApi(now: DateTime(2031)), locator: locator), throwsArgumentError);
+    });
+
+    test('a test may start the app again: the new start replaces what the one before registered', () {
       final firstServer = FakeApi(now: DateTime(2030));
       final secondServer = FakeApi(now: DateTime(2031));
 
-      setupLocator(api: firstServer);
+      setupAppLocator(firstServer);
       final before = sl<CatalogUseCase>();
-      setupLocator(api: secondServer);
+      setupAppLocator(secondServer);
 
       expect(sl<ApiClient>(), same(secondServer));
       expect(sl<CatalogUseCase>(), isNot(same(before)));

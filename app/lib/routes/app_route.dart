@@ -9,6 +9,7 @@ import 'package:ai_clinic/auth/domain/user.dart';
 import 'package:ai_clinic/auth/presentation/auth_bloc.dart';
 import 'package:ai_clinic/auth/presentation/login_screen.dart';
 import 'package:ai_clinic/catalog/domain/business.dart';
+import 'package:ai_clinic/catalog/presentation/business_loader.dart';
 import 'package:ai_clinic/catalog/presentation/business_screen.dart';
 import 'package:ai_clinic/chat/presentation/chat_view.dart';
 import 'package:ai_clinic/owner/presentation/owner_shell.dart';
@@ -35,7 +36,8 @@ abstract final class AppRoutes {
   static String businessChat(int id) => '/business/$id/chat';
 }
 
-final _businessPages = RegExp(r'^/business/\d+(/chat)?$');
+/// The pages of a business. An id has at most nine digits, so it always fits an int.
+final _businessPages = RegExp(r'^/business/\d{1,9}(/chat)?$');
 
 /// The routes of one session. [user] is null until somebody signs in; the app
 /// builds a new router when a session starts or ends, so a page of one account
@@ -52,28 +54,36 @@ GoRouter createAppRoute({
     refreshListenable: refresh,
     redirect: (context, state) => guardRoute(state.uri.path, user: user, settings: settings.state, auth: auth.state),
     routes: <RouteBase>[
-      GoRoute(path: AppRoutes.splash, builder: (context, state) => const SplashScreen()),
-      GoRoute(path: AppRoutes.onboarding, builder: (context, state) => const OnboardingScreen()),
-      GoRoute(path: AppRoutes.login, builder: (context, state) => const LoginScreen()),
+      // The three pages before sign-in replace each other at once, without a page animation.
+      GoRoute(path: AppRoutes.splash, pageBuilder: (context, state) => _instant(state, const SplashScreen())),
+      GoRoute(path: AppRoutes.onboarding, pageBuilder: (context, state) => _instant(state, const OnboardingScreen())),
+      GoRoute(path: AppRoutes.login, pageBuilder: (context, state) => _instant(state, const LoginScreen())),
       GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => user == null ? const SplashScreen() : CustomerShell(user: user),
         routes: <RouteBase>[
           GoRoute(
             path: 'business/:id',
-            builder: (context, state) => BusinessScreen(
-              businessId: int.parse(state.pathParameters['id']!),
-              // The catalog hands over its summary of the business; an address typed by hand has none.
-              preview: _business(state),
-            ),
+            builder: (context, state) {
+              final id = _businessId(state);
+              // The key gives every id a page of its own: after /business/1 the address
+              // /business/2 loads the second business instead of keeping the first on screen.
+              return BusinessScreen(key: ValueKey('business-$id'), businessId: id, preview: _preview(state, id));
+            },
             routes: <RouteBase>[
               GoRoute(
                 path: 'chat',
-                // The chat is opened from the page of a business, which hands the business over.
-                // Without it (an address typed by hand) the page of the business opens instead.
-                redirect: (context, state) =>
-                    _business(state) == null ? AppRoutes.business(int.parse(state.pathParameters['id']!)) : null,
-                builder: (context, state) => BusinessChatPage(business: _business(state)!),
+                builder: (context, state) {
+                  final id = _businessId(state);
+                  // The page of the business hands the business over. An address typed by
+                  // hand or a reload has none, so the chat finds the business by its id.
+                  return BusinessLoader(
+                    key: ValueKey('business-chat-$id'),
+                    businessId: id,
+                    preview: _preview(state, id),
+                    builder: (context, business) => BusinessChatPage(business: business),
+                  );
+                },
               ),
             ],
           ),
@@ -87,41 +97,52 @@ GoRouter createAppRoute({
   );
 }
 
-Business? _business(GoRouterState state) => state.extra is Business ? state.extra! as Business : null;
+NoTransitionPage<void> _instant(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(key: state.pageKey, child: child);
+
+/// The id in the address. [guardRoute] lets a client through only with a short number here.
+int _businessId(GoRouterState state) => int.parse(state.pathParameters['id']!);
+
+/// The business the page before handed over with `extra`, when it is the one in
+/// the address. The router keeps `extra` only until its next refresh, so a page
+/// must also work without it.
+Business? _preview(GoRouterState state, int id) {
+  final extra = state.extra;
+  return extra is Business && extra.id == id ? extra : null;
+}
 
 /// Where the app must be instead of [location], or null when [location] is allowed.
 ///
-/// Before sign-in ([user] is null) the app shows exactly one page: the splash while
-/// settings load or the saved session is checked, the onboarding on the first
-/// launch, then the sign-in form. After sign-in a client sees the client's pages
-/// and an owner the cabinet.
+/// The app shows the splash while settings load and the onboarding on the first
+/// launch. Then, before sign-in ([user] is null), it shows exactly one page: the
+/// splash while the saved session is checked, after it the sign-in form. After
+/// sign-in a client sees the client's pages and an owner the cabinet.
 String? guardRoute(
   String location, {
   required User? user,
   required SettingsState settings,
   required AuthState auth,
 }) {
-  if (user == null) {
-    final String page;
-    if (!settings.loaded) {
-      page = AppRoutes.splash;
-    } else if (!settings.onboardingDone) {
-      page = AppRoutes.onboarding;
-    } else {
-      page = switch (auth) {
-        AuthUnauthenticated() => AppRoutes.login,
-        // Keep the sign-in form on screen while a request is in flight.
-        AuthLoading() => location == AppRoutes.login ? AppRoutes.login : AppRoutes.splash,
-        // Somebody has just signed in: the app of the new session takes over, this page stays as it is.
-        AuthAuthenticated() => location,
-        AuthInitial() => AppRoutes.splash,
-      };
-    }
-    return page == location ? null : page;
+  final String page;
+  if (!settings.loaded) {
+    page = AppRoutes.splash;
+  } else if (!settings.onboardingDone) {
+    page = AppRoutes.onboarding;
+  } else if (user == null) {
+    page = switch (auth) {
+      AuthUnauthenticated() => AppRoutes.login,
+      // Keep the sign-in form on screen while a request is in flight.
+      AuthLoading() => location == AppRoutes.login ? AppRoutes.login : AppRoutes.splash,
+      // Somebody has just signed in: the app of the new session takes over, this page stays as it is.
+      AuthAuthenticated() => location,
+      AuthInitial() => AppRoutes.splash,
+    };
+  } else if (user.isOwner) {
+    page = AppRoutes.owner;
+  } else {
+    page = location == AppRoutes.home || _businessPages.hasMatch(location) ? location : AppRoutes.home;
   }
-  if (user.isOwner) return location == AppRoutes.owner ? null : AppRoutes.owner;
-  final clientPage = location == AppRoutes.home || _businessPages.hasMatch(location);
-  return clientPage ? null : AppRoutes.home;
+  return page == location ? null : page;
 }
 
 /// Notifies its listeners when one of the streams emits: the router listens to

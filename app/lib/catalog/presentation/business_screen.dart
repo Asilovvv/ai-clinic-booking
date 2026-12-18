@@ -8,6 +8,7 @@ import 'package:ai_clinic/booking/presentation/booking_sheet.dart';
 import 'package:ai_clinic/catalog/domain/business.dart';
 import 'package:ai_clinic/catalog/domain/catalog_use_case.dart';
 import 'package:ai_clinic/catalog/presentation/business_cubit.dart';
+import 'package:ai_clinic/catalog/presentation/business_loader.dart';
 import 'package:ai_clinic/core/formatters.dart';
 import 'package:ai_clinic/core/load_status.dart';
 import 'package:ai_clinic/di.dart';
@@ -69,22 +70,7 @@ class _BusinessView extends StatelessWidget {
     return BlocBuilder<BusinessCubit, BusinessState>(
       builder: (context, state) {
         final business = state.business;
-        if (business == null) {
-          return Scaffold(
-            appBar: AppBar(),
-            body: state.status == LoadStatus.failure
-                ? EmptyState(
-                    icon: Icons.cloud_off_outlined,
-                    title: strings.loadError,
-                    text: state.error,
-                    action: FilledButton.tonal(
-                      onPressed: () => context.read<BusinessCubit>().load(),
-                      child: Text(strings.retry),
-                    ),
-                  )
-                : const Center(child: CircularProgressIndicator()),
-          );
-        }
+        if (business == null) return BusinessPlaceholder(state: state);
         final loaded = state.status == LoadStatus.success;
         return Scaffold(
           appBar: AppBar(),
