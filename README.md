@@ -23,8 +23,8 @@ request after a quiet period waits for it to wake up.
 | Cross-platform mobile app (Flutter) | `app/` — Android, iOS and Web from one codebase |
 | Mobile communicates with server | REST API in `server/` (FastAPI). Sign-in, catalog, bookings, the owner's cabinet and the AI chat all go over HTTP + JSON with a Bearer token |
 | Pushed on GitHub | This repository, with CI on every push: server tests on SQLite and PostgreSQL, `flutter analyze`, app tests, an end-to-end test, web, Android and iOS builds |
-| State management (Bloc) | `flutter_bloc`: `AuthBloc`, `CatalogBloc`, `ChatBloc`, `AppointmentsBloc` and cubits for booking, the business page, settings and the owner's cabinet. A bloc works with a use case and never sees HTTP or JSON |
-| Navigation (GoRouter) | `go_router`: one route table in `app/lib/routes/app_route.dart`, path parameters (`/business/:id`, `/business/:id/chat`) and a guard (`redirect`) that decides between splash, onboarding, sign-in, the client's pages and the owner's cabinet |
+| State management (Bloc) | `flutter_bloc`: `AuthBloc`, `CatalogBloc`, `ChatBloc`, `AppointmentsBloc` and cubits for booking, the business page, demo accounts, settings and the owner's cabinet. A bloc works with a use case and never sees HTTP or JSON |
+| Navigation (GoRouter) | `go_router`: one route table in `app/lib/routes/app_route.dart`, path parameters (`/business/:id`, `/business/:id/chat`) and a guard (`redirect`) that decides between splash, onboarding, sign-in, the client's pages and the owner's cabinet. Every page opens by its address and survives a reload |
 | Clean Architecture | Every feature has three layers, `data`, `domain` and `presentation`. The domain layer is plain Dart; `get_it` wires the layers in `app/lib/di.dart`; `app/test/architecture_test.dart` checks the dependency rule on every run |
 
 ## What is inside
@@ -87,7 +87,9 @@ server/app
 ```
 
 Data flow: `Screen → Event → Bloc → UseCase → Repository → DataSource → ApiClient → REST API →
-database / LLM` and back as a new `State`.
+database / LLM` and back as a new `State`. No screen loads data on its own: a screen takes a use
+case from the service locator only to give it to a bloc or a cubit, as a constructor argument or
+as the two operations (free times of a day, submit) that the booking sheet's cubit runs.
 
 Dependencies point inwards: `presentation → domain ← data`. A screen or a bloc knows use cases and
 entities; the domain layer knows neither Flutter nor HTTP; the data layer implements the domain's
@@ -100,6 +102,11 @@ repository contracts. `di.dart` is the only file that knows which class implemen
 | `/business/:id` | The page of one business |
 | `/business/:id/chat` | The AI administrator of that business |
 | `/owner` | The owner's cabinet |
+
+A page is found by its address alone. The catalog hands a business over to the next page so that
+it opens at once; an address typed by hand, a link or a reload has nothing to hand over, and the
+page loads the business by the id. A link to a business opened before sign-in opens right after
+it. In a browser Back walks chat → business → catalog and then leaves the app.
 
 Blocs that live as long as the user is signed in sit above the router, so every page, sheet and
 dialog reaches them; signing out disposes them all, and every session gets a router of its own.
@@ -172,7 +179,7 @@ OpenAI-compatible API; `LLM_BASE_URL` and `LLM_MODEL` choose the provider and th
 | What | Command | Covers |
 |---|---|---|
 | Server | `cd server && python -m pytest -q` | Booking rules, catalog, owner's cabinet, assistant; runs on SQLite and, with `TEST_DATABASE_URL`, on PostgreSQL |
-| App | `cd app && flutter test` | Blocs and cubits, the route guard, the service locator, the dependency rule between the layers, and the whole app tapped through as a client and as an owner on a phone-sized screen |
+| App | `cd app && flutter test` | Blocs and cubits, the route guard, pages opened by their address, the service locator, the dependency rule between the layers, and the whole app tapped through as a client and as an owner on a phone-sized screen |
 | End to end | `cd app && flutter test tool/e2e` | The app's HTTP layer and blocs against a running server |
 | Screenshots | `cd app && flutter test tool/screenshots --update-goldens` | Renders `docs/screenshots` from the real screens |
 
